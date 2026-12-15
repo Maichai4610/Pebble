@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pebble: switch your Minecraft mods on and off</title>
+<meta name="description" content="Pebble is a small mod loader and launcher for Minecraft: Java Edition. Switch mods on and off, pick a Minecraft version, press Play. Comes with Xoie the bodyguard cat.">
+<meta property="og:title" content="Pebble: switch your Minecraft mods on and off">
+<meta property="og:description" content="A small mod loader and launcher for Minecraft: Java Edition. Comes with Xoie the bodyguard cat.">
+<meta property="og:image" content="images/launcher.png">
+<meta name="theme-color" content="#16171b">
+<link rel="icon" href="favicon.ico">
+<style>
+  :root {
+    --bg: #16171b;
+    --bg-2: #1c1d22;
+    --card: #23252b;
+    --card-2: #2b2d34;
+    --line: #34363e;
+    --text: #eceef2;
+    --muted: #a2a7b1;
+    --faint: #737885;
+    --green: #22a55a;
+    --green-hi: #2bc26b;
+    --green-glow: rgba(34, 165, 90, .35);
+    --purple: #a54be0;
+    --purple-hi: #c084fc;
+    --purple-bg: #1d1328;
+    --radius: 14px;
+    --max: 1120px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 17px/1.6 "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  img { max-width: 100%; display: block; }
+  a { color: var(--green-hi); }
+  :focus-visible { outline: 3px solid var(--green-hi); outline-offset: 3px; border-radius: 6px; }
+  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+  code, .cmd { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; }
+
+  /* ---------- top bar ---------- */
+  .nav {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(22, 23, 27, .82);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(255,255,255,.06);
+  }
+  .nav .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 700; font-size: 20px; }
+  .brand img { width: 34px; height: 34px; }
+  .nav nav { display: flex; gap: 22px; margin-left: auto; }
+  .nav nav a { color: var(--muted); text-decoration: none; font-size: 15px; font-weight: 600; }
+  .nav nav a:hover { color: var(--text); }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--green); color: #fff; text-decoration: none;
+    font-weight: 700; border-radius: 10px; padding: 10px 18px; font-size: 15px;
+    transition: background .15s, transform .15s, box-shadow .15s;
+  }
+  .btn:hover { background: var(--green-hi); transform: translateY(-1px); }
+  .btn svg { width: 18px; height: 18px; }
+
+  /* ---------- hero ---------- */
+  .hero { position: relative; overflow: hidden; padding: 84px 0 96px; }
+  .hero::before {
+    content: ""; position: absolute; inset: -40% -10% auto auto; width: 900px; height: 900px;
+    background: radial-gradient(circle, var(--green-glow), transparent 62%);
+    pointer-events: none;
+  }
+  .hero .wrap { position: relative; display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(34,165,90,.12); color: var(--green-hi);
+    border: 1px solid rgba(43,194,107,.3); border-radius: 999px;
+    padding: 4px 12px; font-size: 13px; font-weight: 700; letter-spacing: .02em;
+  }
+  h1 { font-size: clamp(42px, 6vw, 68px); line-height: 1.04; margin: 18px 0 18px; letter-spacing: -.02em; }
+  h1 .hl { color: var(--green-hi); }
+  .lead { font-size: 20px; color: var(--muted); max-width: 33em; margin: 0 0 32px; }
+  .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
+  .btn-big { font-size: 19px; padding: 16px 28px; border-radius: 12px; box-shadow: 0 10px 30px -8px var(--green-glow); }
+  .btn-big svg { width: 22px; height: 22px; }
+  .btn-big:hover { box-shadow: 0 14px 36px -8px var(--green-glow); }
+  .ghost { color: var(--text); font-weight: 600; text-decoration: none; border-bottom: 2px solid var(--line); padding-bottom: 2px; }
+  .ghost:hover { border-color: var(--green-hi); }
+  .dl-meta { margin-top: 14px; color: var(--faint); font-size: 14px; }
+
+  .shot { position: relative; }
+  .window {
+    border-radius: 12px; overflow: hidden; background: #1f2024;
+    border: 1px solid rgba(255,255,255,.08);
+    box-shadow: 0 40px 80px -20px rgba(0,0,0,.7), 0 0 0 1px rgba(0,0,0,.4);
+    transform: perspective(1400px) rotateY(-7deg) rotateX(3deg);
+    transition: transform .4s ease;
+  }
+  .shot:hover .window { transform: perspective(1400px) rotateY(-2deg) rotateX(1deg); }
+  .titlebar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: #2a2b31; border-bottom: 1px solid rgba(0,0,0,.35); }
+  .titlebar img { width: 16px; height: 16px; }
+  .titlebar span { font-size: 12px; color: var(--muted); }
+  .titlebar i { margin-left: auto; display: flex; gap: 14px; }
+  .titlebar i b { width: 10px; height: 2px; background: #6b6f79; display: block; margin-top: 6px; }
+  .final img { animation: bob 5s ease-in-out infinite; filter: drop-shadow(0 16px 20px rgba(0,0,0,.5)); }
+  @keyframes bob { 50% { transform: translateY(-8px) rotate(-3deg); } }
+
+  /* ---------- facts strip ---------- */
+  .facts { border-block: 1px solid var(--line); background: var(--bg-2); }
+  .facts .wrap { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .fact { padding: 22px 8px; text-align: center; }
+  .fact + .fact { border-left: 1px solid var(--line); }
+  .fact strong { display: block; font-size: 22px; }
+  .fact span { color: var(--muted); font-size: 14px; }
+
+  /* ---------- sections ---------- */
+  section { padding: 96px 0; }
+  .section-head { max-width: 640px; margin-bottom: 48px; }
+  .kicker { color: var(--green-hi); font-weight: 700; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; }
+  h2 { font-size: clamp(30px, 4vw, 42px); line-height: 1.15; margin: 8px 0 14px; letter-spacing: -.01em; }
+  .section-head p { color: var(--muted); margin: 0; font-size: 18px; }
+
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 26px; transition: border-color .2s, transform .2s;
+  }
+  .card:hover { border-color: #4a4d57; transform: translateY(-2px); }
+  .icon {
+    width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center;
+    background: rgba(34,165,90,.14); color: var(--green-hi); margin-bottom: 16px;
+  }
+  .icon svg { width: 24px; height: 24px; }
+  .icon.purple { background: rgba(165,75,224,.16); color: var(--purple-hi); }
+  .card h3 { margin: 0 0 6px; font-size: 19px; }
+  .card p { margin: 0; color: var(--muted); font-size: 16px; }
+
+  /* ---------- Xoie ---------- */
+  .xoie {
+    background:
+      radial-gradient(ellipse at 15% 20%, rgba(165,75,224,.28), transparent 55%),
+      radial-gradient(ellipse at 90% 90%, rgba(165,75,224,.16), transparent 50%),
+      var(--purple-bg);
+    border-block: 1px solid #36224a;
+  }
+  .xoie .kicker { color: var(--purple-hi); }
+  .xoie-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 56px; align-items: center; }
+  .xoie-title { display: flex; align-items: center; gap: 18px; }
+  .xoie-title img { width: 88px; height: 88px; border-radius: 18px; image-rendering: pixelated; box-shadow: 0 10px 30px -10px rgba(165,75,224,.7); }
+  .xoie p.lead { color: #c9bcd8; }
+  .perks { list-style: none; padding: 0; margin: 0 0 28px; display: grid; gap: 10px; }
+  .perks li { position: relative; padding-left: 22px; }
+  .perks li::before { content: ""; position: absolute; left: 0; top: .55em; width: 10px; height: 10px; border-radius: 3px; background: var(--purple-hi); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-size: 14px;
+    background: rgba(255,255,255,.06); border: 1px solid rgba(192,132,252,.28); color: #e9dcfb;
+    padding: 5px 10px; border-radius: 8px;
+  }
+  .gif-frame {
+    border-radius: 14px; overflow: hidden; border: 1px solid rgba(192,132,252,.3);
+    box-shadow: 0 30px 70px -20px rgba(0,0,0,.8), 0 0 60px -20px rgba(165,75,224,.6);
+    background: #000;
+  }
+  .gif-frame img { width: 100%; image-rendering: pixelated; }
+  .gif-caption { color: #a998bd; font-size: 14px; margin-top: 12px; text-align: center; }
+
+  /* ---------- Mods menu ---------- */
+  .menu-section {
+    background: radial-gradient(ellipse at 85% 30%, rgba(34,165,90,.16), transparent 55%), var(--bg-2);
+    border-top: 1px solid var(--line);
+  }
+  .menu-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 56px; align-items: center; }
+  .menu-grid figure { margin: 0; }
+  .mc-frame {
+    border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,.1);
+    box-shadow: 0 30px 70px -20px rgba(0,0,0,.8), 0 0 60px -24px var(--green-glow);
+  }
+  .mc-frame img { width: 100%; }
+  .perks.green li::before { background: var(--green-hi); }
+
+  /* ---------- install ---------- */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; counter-reset: step; }
+  .step { position: relative; padding-top: 58px; }
+  .step::before {
+    counter-increment: step; content: counter(step);
+    position: absolute; top: 22px; left: 26px;
+    width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--green); color: #fff; font-weight: 800;
+  }
+  .note {
+    margin-top: 22px; padding: 16px 20px; border-radius: 12px;
+    background: var(--bg-2); border: 1px dashed var(--line); color: var(--muted); font-size: 15px;
+  }
+
+  /* ---------- FAQ ---------- */
+  .faq { max-width: 820px; }
+  details {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 0 22px; margin-bottom: 10px;
+  }
+  summary {
+    cursor: pointer; list-style: none; padding: 18px 0; font-weight: 700; font-size: 17px;
+    display: flex; justify-content: space-between; gap: 16px;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; color: var(--green-hi); font-size: 24px; line-height: 1; transition: transform .2s; }
+  details[open] summary::after { transform: rotate(45deg); }
+  details p { margin: 0 0 18px; color: var(--muted); }
+
+  /* ---------- final CTA + footer ---------- */
+  .final { text-align: center; padding: 90px 0; background: linear-gradient(180deg, var(--bg), #11261a); }
+  .final img { width: 92px; margin: 0 auto 18px; }
+  .final h2 { margin-bottom: 26px; }
+  footer { border-top: 1px solid var(--line); padding: 30px 0 40px; color: var(--faint); font-size: 14px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 30px; justify-content: space-between; }
+
+  /* ---------- small screens ---------- */
+  @media (max-width: 900px) {
+    .hero { padding: 48px 0 70px; }
+    .hero .wrap, .xoie-grid, .menu-grid { grid-template-columns: 1fr; gap: 44px; }
+    .grid, .steps { grid-template-columns: 1fr 1fr; }
+    .facts .wrap { grid-template-columns: 1fr 1fr; }
+    .fact:nth-child(3) { border-left: 0; }
+    .fact:nth-child(n+3) { border-top: 1px solid var(--line); }
+    .window { transform: none; }
+    .nav nav { display: none; }
+    .nav .btn { margin-left: auto; }
+  }
+  @media (max-width: 600px) {
+    .grid, .steps { grid-template-columns: 1fr; }
+    section { padding: 70px 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="images/pebble.png" alt="">Pebble</a>
+    <nav aria-label="Sections">
+      <a href="#features">Features</a>
+      <a href="#mods-menu">Mods menu</a>
+      <a href="#xoie">Xoie</a>
+      <a href="#install">Install</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="btn js-download" href="#install">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-5-5m5 5 5-5M5 20h14"/></svg>
+      Download
+    </a>
+  </div>
+</header>
+
+<main id="top">
+  <!-- Hero -->
+  <div class="hero">
+    <div class="wrap">
+      <div>
+        <span class="eyebrow">Free · for Minecraft: Java Edition</span>
+        <h1>Your mods.<br><span class="hl">One switch away.</span></h1>
+        <p class="lead">Pebble is a tiny mod loader with its own launcher. Flip mods on and off, pick a Minecraft version, and press Play. No setup, no messing with files.</p>
+        <div class="cta">
+          <a class="btn btn-big js-download" href="#install">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-5-5m5 5 5-5M5 20h14"/></svg>
+            Download for Windows
+          </a>
+          <a class="ghost" href="#install">How to install</a>
+        </div>
+        <div class="dl-meta js-meta">Windows 10 &amp; 11 · free · comes with Xoie the bodyguard cat</div>
+      </div>
+      <div class="shot">
+        <div class="window">
+          <div class="titlebar"><img src="images/pebble.png" alt=""><span>Pebble Launcher</span><i><b></b><b></b></i></div>
+          <img src="images/launcher.png" width="764" height="581" alt="Pebble Launcher: Minecraft 26.3 picked, Xoie the Bodyguard Cat switched on, and a big green PLAY button">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="facts">
+    <div class="wrap">
+      <div class="fact"><strong>1 click</strong><span>to switch a mod on or off</span></div>
+      <div class="fact"><strong>1.16 → 26.3</strong><span>tested Minecraft versions</span></div>
+      <div class="fact"><strong>0 installs</strong><span>Java is built in</span></div>
+      <div class="fact"><strong>Your login</strong><span>stays with Microsoft</span></div>
+    </div>
+  </div>
+
+  <!-- Features -->
+  <section id="features">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">Features</div>
+        <h2>Everything you need, nothing you don't</h2>
+        <p>Pebble does a few things and does them well, so modding feels as easy as playing.</p>
+      </div>
+      <div class="grid">
+        <div class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="16" cy="12" r="3" fill="currentColor"/></svg></div>
+          <h3>Mods on, mods off</h3>
+          <p>Every mod gets a switch, in the launcher and in the game's Mods menu. Turn one off and it stays put, ready for next time.</p>
+        </div>
+        <div class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/></svg></div>
+          <h3>Pick any version</h3>
+          <p>Choose a Minecraft version from the list and Pebble sets itself up for it. Snapshots and old versions are one tick away.</p>
+        </div>
+        <div class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg></div>
+          <h3>Nothing else to install</h3>
+          <p>Pebble Launcher brings its own Java. Unzip it, double-click it, done.</p>
+        </div>
+        <div class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+          <h3>Your account stays safe</h3>
+          <p>Signing in stays with the official Minecraft Launcher. Pebble never asks for your password.</p>
+        </div>
+        <div class="card">
+          <div class="icon purple"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 3h2v2h2v2h8V5h2V3h2v11a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6V3Zm4 8v2h2v-2H8Zm6 0v2h2v-2h-2Z"/></svg></div>
+          <h3>Comes with Xoie</h3>
+          <p>A bodyguard cat with a closet full of guns is already inside. Just switch her on.</p>
+        </div>
+        <div class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg></div>
+          <h3>Small and simple</h3>
+          <p>Built from scratch with no extra baggage. The whole mod loader is smaller than a single screenshot.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Mods menu -->
+  <section id="mods-menu" class="menu-section">
+    <div class="wrap menu-grid">
+      <figure class="menu-shot">
+        <div class="mc-frame"><img src="images/mods-menu.png" width="960" height="540" loading="lazy" alt="Pebble's Mods menu inside Minecraft: a list with Minecraft, Pebble Loader and Xoie, and Xoie's details with Settings and Turn off buttons"></div>
+        <figcaption class="gif-caption">The Mods menu, right inside Minecraft.</figcaption>
+      </figure>
+      <div>
+        <div class="kicker">New · Mods menu</div>
+        <h2>Your mods, inside the game</h2>
+        <p class="lead">Press <b>Mods</b> on the title screen or in the pause menu to see everything you've got, without leaving Minecraft.</p>
+        <ul class="perks green">
+          <li>Every mod with its own icon, version and description.</li>
+          <li>Search box to find a mod fast.</li>
+          <li>Turn mods on or off in game. Pebble does it next time you start.</li>
+          <li>A <b>Settings</b> button for mods that have settings, like Xoie's AI brain.</li>
+          <li>Forge and Fabric mods show up too, with a clear note that Pebble skips them.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Xoie -->
+  <section id="xoie" class="xoie">
+    <div class="wrap xoie-grid">
+      <div>
+        <div class="kicker">Included mod</div>
+        <div class="xoie-title">
+          <img src="images/xoie-logo.png" width="88" height="88" alt="Xoie's face: a black pixel cat with green eyes and a purple collar">
+          <h2>Meet Xoie, the bodyguard cat</h2>
+        </div>
+        <p class="lead">She's a black cat who follows you everywhere, can't be hurt, and protects you with guns from her closet of 2000+.</p>
+        <ul class="perks">
+          <li>Follows you, stays put, or guards an area. You decide.</li>
+          <li>Pistol, shotgun, minigun, sniper, rocket launcher and laser cannon.</li>
+          <li>Talk to her in chat: “xoie attack”, “xoie get me some iron”.</li>
+          <li>Give her an AI brain and she'll chat back and think for herself.</li>
+        </ul>
+        <div class="chips" aria-label="Some of Xoie's commands">
+          <span class="chip">/xoie summon</span>
+          <span class="chip">/xoie gun minigun</span>
+          <span class="chip">/xoie attack</span>
+          <span class="chip">/xoie mine diamond 5</span>
+          <span class="chip">/xoie airstrike</span>
+          <span class="chip">/xoie help</span>
+        </div>
+      </div>
+      <figure style="margin:0">
+        <div class="gif-frame"><img src="images/xoie-minigun-fight.gif" width="448" height="252" loading="lazy" alt="Xoie firing her minigun at a group of burning zombies"></div>
+        <figcaption class="gif-caption">Xoie vs. a zombie mob. The zombies did not win.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- Install -->
+  <section id="install">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">Install</div>
+        <h2>Up and running in a minute</h2>
+        <p>You'll need Minecraft: Java Edition, opened at least once with the official Minecraft Launcher.</p>
+      </div>
+      <div class="steps">
+        <div class="card step">
+          <h3>Download and unzip</h3>
+          <p>Get the zip with the green button, right-click it and choose <b>Extract All</b>.</p>
+        </div>
+        <div class="card step">
+          <h3>Open Pebble Launcher</h3>
+          <p>Double-click <b>Pebble Launcher.exe</b> in the folder. Switch on the mods you want and pick a version.</p>
+        </div>
+        <div class="card step">
+          <h3>Press PLAY</h3>
+          <p>The official Minecraft Launcher opens with an installation called <b>Pebble</b> picked. Press Play there.</p>
+        </div>
+      </div>
+      <div class="note"><b>Tip:</b> Xoie is made for Minecraft <b>26.3</b>, so pick 26.3 in the version list to play with her. Close the Minecraft Launcher before you press PLAY in Pebble.</div>
+      <div class="note"><b>Antivirus warning?</b> Pebble is brand new, so some antivirus apps (like Norton) don't know it yet and may block it to be careful. That's a false alarm, not a virus. See <a href="#faq">the FAQ</a> for more.</div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">FAQ</div>
+        <h2>Questions</h2>
+      </div>
+      <div class="faq">
+        <details>
+          <summary>Is Pebble free?</summary>
+          <p>Yes, completely.</p>
+        </details>
+        <details>
+          <summary>Does it need my Microsoft password?</summary>
+          <p>No. You sign in with the official Minecraft Launcher like always. Pebble only gets Minecraft ready, then hands over to it.</p>
+        </details>
+        <details>
+          <summary>Can I use Forge or Fabric mods with it?</summary>
+          <p>No. Pebble has its own kind of mods. Forge and Fabric mods in your mods folder are shown as “Skipped” and left alone, so they won't break anything.</p>
+        </details>
+        <details>
+          <summary>Which Minecraft versions work?</summary>
+          <p>Pebble itself has been tested on Minecraft 1.16.5, 1.20.1, 1.21.4 and 26.3, and is built to work with other versions too. Each mod is made for certain versions, though. Xoie is made for 26.3.</p>
+        </details>
+        <details>
+          <summary>My antivirus warned me about it. Why?</summary>
+          <p>Pebble is new and not many people have downloaded it yet, so some antivirus apps are careful with it until they get to know it. If you're unsure, ask an adult before you continue.</p>
+        </details>
+        <details>
+          <summary>How do I change a mod's settings?</summary>
+          <p>In Minecraft 26.3, press <b>Mods</b> on the title screen or in the pause menu, click the mod, then press <b>Settings</b>. Not every mod has settings.</p>
+        </details>
+        <details>
+          <summary>Does it work on Mac or Linux?</summary>
+          <p>Not yet. Pebble Launcher is Windows only for now.</p>
+        </details>
+        <details>
+          <summary>How do I remove it?</summary>
+          <p>Delete the Pebble Launcher folder. In the official Minecraft Launcher you can also delete the “Pebble” installation.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <div class="final">
+    <div class="wrap">
+      <img src="images/pebble.png" alt="">
+      <h2>Ready to play?</h2>
+      <a class="btn btn-big js-download" href="#install">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-5-5m5 5 5-5M5 20h14"/></svg>
+        Download Pebble
+      </a>
+      <div class="dl-meta js-meta">Windows 10 &amp; 11 · free</div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Pebble · made for fun</span>
+    <span>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</span>
+  </div>
+</footer>
+
+<script>
+  // When this page is on GitHub Pages (name.github.io/repo), the Download buttons point at the
+  // newest release's zip, and the version and size are filled in from GitHub.
+  (function () {
+    var ASSET = 'Pebble-Launcher-windows.zip';
+    var host = location.hostname;
+    if (!/\.github\.io$/.test(host)) return; // previewing on your own PC: buttons scroll to Install
+    var owner = host.split('.')[0];
+    var repo = location.pathname.split('/').filter(Boolean)[0] || host;
+    var base = 'https://github.com/' + owner + '/' + repo + '/releases/latest';
+    document.querySelectorAll('.js-download').forEach(function (a) { a.href = base + '/download/' + ASSET; });
+
+    fetch('https://api.github.com/repos/' + owner + '/' + repo + '/releases/latest')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (release) {
+        if (!release) return;
+        var asset = (release.assets || []).filter(function (x) { return x.name === ASSET; })[0];
+        var parts = ['Version ' + String(release.tag_name || '').replace(/^v/, '')];
+        if (asset) parts.push(Math.round(asset.size / 1048576) + ' MB');
+        parts.push('Windows 10 & 11', 'free');
+        document.querySelectorAll('.js-meta').forEach(function (el) { el.textContent = parts.join(' · '); });
+      })
+      .catch(function () { /* keep the default text */ });
+  })();
+</script>
+</body>
+</html>
